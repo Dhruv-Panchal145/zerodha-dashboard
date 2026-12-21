@@ -21,7 +21,7 @@ const Menu = () => {
   } catch (err) {
     console.error(err);
   }
-  window.location.href = "https://zerodha-frontend-lovat.vercel.app/login";
+  window.location.href = "https://zerodha-frontend-lovat.vercel.app/";
 };
 
   const menuClass = "menu";
