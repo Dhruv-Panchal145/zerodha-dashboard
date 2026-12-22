@@ -1,87 +1,90 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
+import { DoughnutChart } from "./DoughnoutChart";
 
-// import { holdings } from "../data/data";
-import { VerticalGraph } from "./VerticalGraph";
+const API = "https://zerodha-backend-4i65.onrender.com";
 
 const Holdings = () => {
-  const [allHoldings, setallHoldings] = useState([]);
+  const [holdings, setHoldings] = useState([]);
+  const [prices, setPrices] = useState({});
 
-   useEffect(() => {
-      axios.get(" https://zerodha-backend-4i65.onrender.com/allholding").then((res) => {
-        setallHoldings(res.data);
-      })  
-   },[]);
+  const loadHoldings = useCallback(
+    () => axios.get(`${API}/allholding`).then((r) => setHoldings(r.data)),
+    []
+  );
 
-  const labels = allHoldings.map((stock) => stock.name);
+  useEffect(() => {
+    loadHoldings();
+    window.addEventListener("portfolio-updated", loadHoldings);
+    return () => window.removeEventListener("portfolio-updated", loadHoldings);
+  }, [loadHoldings]);
 
-  const data = {
-    labels,
-    datasets: [
-      {
-        label: "Stock Price",
-        data: allHoldings.map((stock) => stock.price),
-        backgroundColor: "rgba(255, 99, 132, 0.5)",
-      },
-    ],
+  useEffect(() => {
+    const load = () =>
+      axios
+        .get(`${API}/prices`)
+        .then((r) => {
+          console.log("prices:", r.data);
+          setPrices(r.data);
+        })
+        .catch((e) => console.error("PRICES ERROR:", e.message));
+    load();
+    const id = setInterval(load, 3000);
+    return () => clearInterval(id);
+  }, []);
+
+  const rows = holdings.map((s) => {
+    const ltp = prices[s.name] ?? s.price;
+    const inv = s.avg * s.qty;
+    const cur = ltp * s.qty;
+    return { ...s, ltp, inv, cur, pnl: cur - inv, pct: inv ? ((cur - inv) / inv) * 100 : 0 };
+  });
+
+  const totalInv = rows.reduce((a, r) => a + r.inv, 0);
+  const totalCur = rows.reduce((a, r) => a + r.cur, 0);
+  const totalPnl = totalCur - totalInv;
+
+  const pie = {
+    labels: rows.map((r) => r.name),
+    datasets: [{ data: rows.map((r) => +r.cur.toFixed(2)) }],
   };
 
   return (
     <>
-      <h3 className="title">Holdings ({allHoldings.length})</h3>
-
+      <h3 className="title">Holdings ({rows.length})</h3>
       <div className="order-table">
         <table>
-          <tr>
-            <th>Instrument</th>
-            <th>Qty.</th>
-            <th>Avg. cost</th>
-            <th>LTP</th>
-            <th>Cur. val</th>
-            <th>P&L</th>
-            <th>Net chg.</th>
-            <th>Day chg.</th>
-          </tr>
-
-          {allHoldings.map((stock, index) => {
-            const curValue = stock.price * stock.qty;
-            const isProfit = curValue - stock.avg * stock.qty >= 0.0;
-            const profClass = isProfit ? "profit" : "loss";
-            const dayClass = stock.isLoss ? "loss" : "profit";
-
-            return (
-              <tr key={index} >
-                <td>{stock.name}</td>
-                <td>{stock.qty}</td>
-                <td>{stock.avg.toFixed(2)}</td>
-                <td>{stock.price.toFixed(2)}</td>
-                <td>{curValue.toFixed(2)}</td>
-                <td className={profClass}>
-                  {(curValue - stock.avg * stock.qty).toFixed(2)}
-                </td>
-                <td className={profClass}>{stock.net}</td>
-                <td className={dayClass}>{stock.day}</td>
+          <thead>
+            <tr><th>Instrument</th><th>Qty.</th><th>Avg. cost</th><th>LTP</th><th>Cur. val</th><th>P&L</th><th>Net chg.</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r._id}>
+                <td>{r.name}</td>
+                <td>{r.qty}</td>
+                <td>{r.avg.toFixed(2)}</td>
+                <td>{r.ltp.toFixed(2)}</td>
+                <td>{r.cur.toFixed(2)}</td>
+                <td className={r.pnl >= 0 ? "profit" : "loss"}>{r.pnl.toFixed(2)}</td>
+                <td className={r.pnl >= 0 ? "profit" : "loss"}>{r.pct.toFixed(2)}%</td>
               </tr>
-            );
-          })}
+            ))}
+          </tbody>
         </table>
       </div>
 
       <div className="row">
+        <div className="col"><h5>{totalInv.toFixed(2)}</h5><p>Total investment</p></div>
+        <div className="col"><h5>{totalCur.toFixed(2)}</h5><p>Current value</p></div>
         <div className="col">
-          <h5>29,875.<span>55</span></h5>
-          <p>Total investment</p>
-        </div>
-        <div className="col">
-          <h5>31,428.<span>95</span></h5>
-          <p>Current value</p>
-        </div>
-        <div className="col">
-          <h5>1,553.40 (+5.20%)</h5>
+          <h5>{totalPnl.toFixed(2)} ({totalInv ? ((totalPnl / totalInv) * 100).toFixed(2) : 0}%)</h5>
           <p>P&L</p>
         </div>
       </div>
-      <VerticalGraph data={data} />
+
+      <div style={{ maxWidth: 400, margin: "0 auto" }}>
+        <DoughnutChart data={pie} />
+      </div>
     </>
   );
 };
