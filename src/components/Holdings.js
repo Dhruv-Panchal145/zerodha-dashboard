@@ -1,8 +1,15 @@
 import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { DoughnutChart } from "./DoughnoutChart";
+import { VerticalGraph } from "./VerticalGraph";
 
 const API = "https://zerodha-backend-4i65.onrender.com";
+
+const COLORS = [
+  "#387ed1", "#ff5722", "#4caf50", "#ffb300", "#9c27b0", "#00bcd4",
+  "#e91e63", "#8bc34a", "#795548", "#607d8b", "#f44336", "#3f51b5",
+  "#009688", "#cddc39", "#ff9800", "#673ab7",
+];
 
 const Holdings = () => {
   const [holdings, setHoldings] = useState([]);
@@ -44,10 +51,28 @@ const Holdings = () => {
   const totalCur = rows.reduce((a, r) => a + r.cur, 0);
   const totalPnl = totalCur - totalInv;
 
+  
   const pie = {
-    labels: rows.map((r) => r.name),
-    datasets: [{ data: rows.map((r) => +r.cur.toFixed(2)) }],
-  };
+  labels: rows.map((r) => r.name),
+  datasets: [
+    {
+      data: rows.map((r) => +r.cur.toFixed(2)),
+      backgroundColor: rows.map((_, i) => COLORS[i % COLORS.length]),
+      borderWidth: 1,
+    },
+  ],
+};
+
+const barData = {
+  labels: rows.map((r) => r.name),
+  datasets: [
+    {
+      label: "LTP",
+      data: rows.map((r) => r.ltp),
+      backgroundColor: "rgba(255, 99, 132, 0.5)",
+    },
+  ],
+};
 
   return (
     <>
@@ -82,9 +107,14 @@ const Holdings = () => {
         </div>
       </div>
 
-      <div style={{ maxWidth: 400, margin: "0 auto" }}>
-        <DoughnutChart data={pie} />
-      </div>
+     <div style={{ display: "flex", gap: "40px", flexWrap: "wrap", marginTop: "30px" }}>
+  <div style={{ flex: 1, minWidth: "300px" }}>
+    <VerticalGraph data={barData} />
+  </div>
+  <div style={{ flex: 1, minWidth: "300px", maxWidth: "400px" }}>
+    <DoughnutChart data={pie} />
+  </div>
+</div>
     </>
   );
 };
