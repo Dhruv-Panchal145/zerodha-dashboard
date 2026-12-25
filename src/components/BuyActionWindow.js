@@ -26,7 +26,7 @@ const BuyActionWindow = ({ uid }) => {
       window.dispatchEvent(new Event("portfolio-updated"));
     } catch (err) {
       console.error("Buy error:", err);
-      alert("Order failed");
+      alert(err.response?.data?.message || "Order failed");
     }
   };
 

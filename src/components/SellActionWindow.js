@@ -43,7 +43,7 @@ await axios.post(`${API}/sellOrder`, {
       window.dispatchEvent(new Event("portfolio-updated"));
 
     } catch (err) {
-      console.error("Sell error:", err);
+        alert(err.response?.data?.message || "Sell failed");
       generalContext.closeSellWindow();
     }
   };
