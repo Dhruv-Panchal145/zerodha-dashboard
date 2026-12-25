@@ -1,22 +1,34 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
-import './App.css';
-import Home from "./components/Home";  // ✅ Apps ki jagah Home import karo
+import "./App.css";
+import Home from "./components/Home";
+
+const BACKEND = "https://zerodha-backend-4i65.onrender.com";
+const LOGIN_URL = "https://zerodha-frontend-lovat.vercel.app/login";
 
 function App() {
+  const [checking, setChecking] = useState(true);
+  const [username, setUsername] = useState("");
+
   useEffect(() => {
-    axios.post("https://zerodha-backend-4i65.onrender.com/", {}, { withCredentials: true })
+    axios
+      .post(`${BACKEND}/`, {})
       .then(({ data }) => {
-        if (!data.status) {
-          window.location.href = "https://zerodha-frontend-lovat.vercel.app/login";
+        if (data.status) {
+          setUsername(data.user);
+          setChecking(false);
+        } else {
+          window.location.href = LOGIN_URL;
         }
       })
       .catch(() => {
-        window.location.href = "https://zerodha-frontend-lovat.vercel.app/login";
+        window.location.href = LOGIN_URL;
       });
   }, []);
 
-  return <Home />;  // ✅ Apps ki jagah Home return karo
+  if (checking) return <p style={{ padding: 40 }}>Loading...</p>;
+
+  return <Home username={username} />;
 }
 
 export default App;
