@@ -6,7 +6,7 @@ const Orders = () => {
   const [allOrders, setallOrders] = useState([]);
 
   useEffect(() => {
-    axios.get(" https://zerodha-backend-4i65.onrender.com/allorders").then((res) => {
+    axios.get("https://zerodha-backend-4i65.onrender.com/allorders").then((res) => {
       setallOrders(res.data);
     });
   }, []);

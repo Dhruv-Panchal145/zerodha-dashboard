@@ -1,36 +1,37 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import { Link } from "react-router-dom";
-
 import axios from "axios";
 
 import GeneralContext from "./GeneralContext";
 
 import "./BuyActionWindow.css";
 
+const API = "https://zerodha-backend-4i65.onrender.com";
+
 const BuyActionWindow = ({ uid }) => {
   const [stockQuantity, setStockQuantity] = useState(1);
   const [stockPrice, setStockPrice] = useState(0.0);
 
-const handleBuyClick = () => {
-  axios.post(" https://zerodha-backend-4i65.onrender.com/newOrder", {  
-    name: uid,
-    qty: stockQuantity,
-    price: stockPrice,
-    mode: "BUY",
-  });
+  const ctx = useContext(GeneralContext);
 
-  console.log("Order placed:", {
-    name: uid,
-    qty: stockQuantity,
-    price: stockPrice,
-    mode: "BUY",
-  });
-
-  GeneralContext.closeBuyWindow();
-};
+  const handleBuyClick = async () => {
+    try {
+      await axios.post(`${API}/newOrder`, {
+        name: uid,
+        qty: Number(stockQuantity),
+        price: Number(stockPrice),
+        mode: "BUY",
+      });
+      ctx.closeBuyWindow();
+      window.dispatchEvent(new Event("portfolio-updated"));
+    } catch (err) {
+      console.error("Buy error:", err);
+      alert("Order failed");
+    }
+  };
 
   const handleCancelClick = () => {
-    GeneralContext.closeBuyWindow();
+    ctx.closeBuyWindow();
   };
 
   return (

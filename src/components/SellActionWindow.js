@@ -4,6 +4,8 @@ import axios from "axios";
 import GeneralContext from "./GeneralContext";
 import "./BuyActionWindow.css";
 
+const API = "https://zerodha-backend-4i65.onrender.com";
+
 const SellActionWindow = ({ uid }) => {
   const [stockQuantity, setStockQuantity] = useState(1);
   const [stockPrice, setStockPrice] = useState(0.0);
@@ -12,7 +14,7 @@ const SellActionWindow = ({ uid }) => {
 
   const handleSellClick = async () => {
     try {
-      const res = await axios.get("https://zerodha-backend-4i65.onrender.com/allholding");
+      const res = await axios.get(`${API}/allholding`);
       const holding = res.data.find((stock) => stock.name === uid);
 
       if (!holding) {
@@ -29,15 +31,16 @@ const SellActionWindow = ({ uid }) => {
 
 
 
-await axios.post("https://zerodha-backend-4i65.onrender.com/sellOrder", {
+await axios.post(`${API}/sellOrder`, {
   name: uid,
-  qty: Number(stockQuantity), 
-  price: stockPrice,
+  qty: Number(stockQuantity),
+  price: Number(stockPrice),
   mode: "SELL",
 });
 
       alert("Sell order placed!");
       generalContext.closeSellWindow();
+      window.dispatchEvent(new Event("portfolio-updated"));
 
     } catch (err) {
       console.error("Sell error:", err);
